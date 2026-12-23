@@ -27,6 +27,18 @@ app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: '32kb' }));
 app.use(express.static('public'));
 
+// Start listening immediately; API endpoints wait for PostgreSQL schema setup.
+let dbReady = false;
+const dbInit = initDb().then(() => { dbReady = true; }).catch(err => {
+  console.error('Database initialization failed:', err);
+  process.exitCode = 1;
+  throw err;
+});
+app.use('/api', async (_req, res, next) => {
+  try { await dbInit; next(); }
+  catch { res.status(503).json({ error: 'База данных запускается. Попробуй ещё раз через несколько секунд.' }); }
+});
+
 async function initDb() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
@@ -54,10 +66,10 @@ function tokenFor(user) {
   return jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: '14d' });
 }
 function setAuthCookie(res, token) {
-  res.cookie('wenfit_session', token, {
+  res.setHeader('Set-Cookie', cookie.serialize('wenfit_session', token, {
     httpOnly: true, secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax', maxAge: 14 * 24 * 60 * 60 * 1000, path: '/'
-  });
+    sameSite: 'lax', maxAge: 14 * 24 * 60 * 60, path: '/'
+  }));
 }
 function getToken(req) {
   return req.cookies?.wenfit_session || cookie.parse(req.headers.cookie || '').wenfit_session;
@@ -116,7 +128,10 @@ app.post('/api/login', authLimiter, async (req, res) => {
 });
 
 app.post('/api/logout', (_req, res) => {
-  res.clearCookie('wenfit_session', { path: '/', sameSite: 'lax', secure: process.env.NODE_ENV === 'production' });
+  res.setHeader('Set-Cookie', cookie.serialize('wenfit_session', '', {
+    httpOnly: true, secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax', maxAge: 0, path: '/'
+  }));
   res.json({ ok: true });
 });
 
@@ -196,12 +211,24 @@ io.use((socket, next) => {
 });
 io.on('connection', socket => {
   socket.join(`user:${socket.user.id}`);
-  socket.on('typing', ({ to, active }) => {
+  socket.on('typing', ({ to, active } = {}) => {
     const target = Number(to);
     if (Number.isInteger(target) && target > 0 && target !== socket.user.id) {
       io.to(`user:${target}`).emit('typing', { from: socket.user.id, active: !!active });
     }
   });
+  // WebRTC media stays peer-to-peer; Socket.IO only relays call setup/signalling.
+  for (const event of ['call:offer', 'call:answer', 'call:ice', 'call:end', 'call:decline']) {
+    socket.on(event, (payload = {}) => {
+      const to = Number(payload.to);
+      if (!Number.isInteger(to) || to < 1 || to === socket.user.id) return;
+      const data = { ...payload, to: undefined, from: socket.user.id };
+      if (event === 'call:offer' && typeof data.sdp?.type !== 'string') return;
+      if (event === 'call:answer' && typeof data.sdp?.type !== 'string') return;
+      if (event === 'call:ice' && data.candidate && JSON.stringify(data.candidate).length > 5000) return;
+      io.to(`user:${to}`).emit(event, data);
+    });
+  }
 });
 
 app.get('*', (req, res, next) => {
@@ -212,5 +239,6 @@ app.use((err, _req, res, _next) => {
   console.error(err); res.status(500).json({ error: 'Внутренняя ошибка сервера' });
 });
 
-initDb().then(() => server.listen(PORT, () => console.log(`WenFit Chat listening on ${PORT}`)))
-  .catch(err => { console.error('Database initialization failed:', err); process.exit(1); });
+// The HTTP server becomes available immediately; Render health checks do not
+// need to wait for PostgreSQL initialization.
+server.listen(PORT, () => console.log(`WenFit Chat listening on ${PORT}; database ready: ${dbReady}`));
