@@ -1,410 +1,1169 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b0c12">
 <title>WenFit Chat</title>
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg:#0b0c12;
+  --surface:#11131c;
+  --surface2:#181b27;
+  --surface3:#202434;
+  --line:rgba(255,255,255,.075);
+  --text:#f4f5fb;
+  --muted:#858ba1;
+  --accent:#8872ff;
+  --accent2:#6550dc;
+  --green:#45d6a0;
+  --danger:#ff647c;
+  --radius:17px;
+}
 *{box-sizing:border-box}
-:root{--bg:#090a0f;--panel:#10121a;--panel2:#171a24;--line:#242735;--text:#f4f5fa;--muted:#85899b;--accent:#8b72ff}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif;height:100vh;overflow:hidden}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Inter,Arial,sans-serif;height:100dvh;overflow:hidden;
+}
 button,input{font:inherit}
-button{cursor:pointer;border:0;color:inherit}
-.app{display:grid;grid-template-columns:260px 330px 1fr;height:100vh}
-.sidebar{background:var(--panel);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column}
-.logo{font-size:23px;font-weight:800;padding:8px 12px 25px;letter-spacing:-1px}
+button{cursor:pointer;color:inherit;border:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.app{
+  height:100dvh;display:grid;
+  grid-template-columns:245px 340px minmax(0,1fr);
+  overflow:hidden;
+}
+.sidebar{
+  background:var(--surface);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;padding:22px 14px;z-index:2;
+}
+.logo{
+  padding:5px 12px 25px;font-size:23px;font-weight:800;
+  letter-spacing:-1.2px;white-space:nowrap;
+}
 .logo span{color:var(--accent)}
-.profile{display:flex;align-items:center;gap:12px;background:var(--panel2);padding:12px;border-radius:14px;margin-bottom:25px}
-.avatar{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#a18aff,#5740bd);display:grid;place-items:center;font-weight:800}
-.profile small,.contact small{display:block;color:var(--muted);margin-top:4px}
-.section{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1.2px;padding:10px 12px}
-.nav{display:flex;align-items:center;gap:12px;padding:12px;border-radius:11px;color:#b5b8c7;background:transparent;text-align:left;width:100%;margin:2px 0}
-.nav:hover,.nav.active{background:#222033;color:white}
-.nav.active{color:#b7a8ff}
-.nav .ico{width:22px;text-align:center;font-size:17px}
-.bottom{margin-top:auto}
-.wenid{background:linear-gradient(135deg,#211b3d,#171526);border:1px solid #39305e;border-radius:14px;padding:14px;margin-top:18px}
-.wenid small{color:#aaa0d9}
-.wenid strong{display:block;margin-top:7px;font-size:17px;letter-spacing:1px}
-.chats{background:#0e1017;border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
-.chat-head{padding:23px 20px 15px}
-.chat-head h2{margin:0 0 17px;font-size:22px}
-.search{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:12px;color:white;outline:none}
+.profile{
+  display:flex;align-items:center;gap:12px;padding:12px;
+  background:var(--surface2);border:1px solid var(--line);
+  border-radius:15px;margin-bottom:23px;min-width:0;
+}
+.profile-info{min-width:0}
+.profile-info strong,.profile-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-info strong{font-size:13px}
+.profile-info small{font-size:11px;color:var(--green);margin-top:5px}
+.avatar{
+  width:43px;height:43px;flex-shrink:0;border-radius:14px;
+  display:grid;place-items:center;font-size:16px;font-weight:800;
+  background:linear-gradient(140deg,#9a86ff,#5945c7);
+  color:white;overflow:hidden;
+}
+.section{
+  padding:10px 12px 7px;color:#626a80;
+  font-size:10px;font-weight:800;letter-spacing:1.5px;
+}
+.nav{
+  display:flex;align-items:center;gap:12px;width:100%;
+  padding:12px;border-radius:12px;margin:2px 0;
+  color:#a7acc0;background:transparent;text-align:left;
+  transition:background .2s,color .2s,transform .2s;
+}
+.nav:hover{background:var(--surface2);color:white}
+.nav.active{background:rgba(136,114,255,.14);color:#c0b4ff}
+.nav .ico{width:22px;text-align:center;font-size:18px}
+.sidebar-bottom{margin-top:auto}
+.wenid-card{
+  padding:14px;border-radius:15px;
+  background:linear-gradient(135deg,#211d3b,#171827);
+  border:1px solid rgba(145,124,255,.2);
+}
+.wenid-card small{font-size:10px;color:#aaa0d9;letter-spacing:1px}
+.wenid-card strong{display:block;margin-top:7px;font-size:16px;letter-spacing:1px}
+.copy-id{
+  background:rgba(255,255,255,.07);border-radius:9px;
+  padding:8px 10px;margin-top:12px;font-size:11px;width:100%;
+}
+.chats{
+  background:#0e1018;border-right:1px solid var(--line);
+  display:flex;flex-direction:column;min-width:0;
+}
+.chat-head{padding:25px 19px 15px}
+.head-line{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}
+.head-line h2{margin:0;font-size:22px;letter-spacing:-.7px}
+.icon-button{
+  width:37px;height:37px;border-radius:12px;
+  background:var(--surface2);color:#c3c7d8;
+  transition:.2s;
+}
+.icon-button:hover{background:var(--surface3);transform:translateY(-2px)}
+.search-wrap{position:relative}
+.search{
+  width:100%;background:var(--surface2);
+  border:1px solid var(--line);border-radius:12px;
+  padding:12px 14px 12px 39px;color:white;outline:none;
+  transition:border .2s;
+}
+.search:focus{border-color:rgba(136,114,255,.65)}
+.search-icon{position:absolute;left:13px;top:11px;color:var(--muted)}
 .tabs{display:flex;gap:7px;margin-top:14px}
-.tab{background:transparent;color:var(--muted);padding:8px 11px;border-radius:9px;font-size:12px}
-.tab.active{background:#28233f;color:#c2b5ff}
-.chat-list{overflow:auto;padding:4px 10px}
-.contact{display:flex;align-items:center;gap:12px;padding:12px;border-radius:13px;cursor:pointer}
-.contact:hover,.contact.selected{background:#202230}
-.contact .avatar{flex-shrink:0}
+.tab{
+  padding:8px 12px;border-radius:9px;
+  background:transparent;color:var(--muted);font-size:11px;
+}
+.tab.active{background:rgba(136,114,255,.15);color:#c5baff}
+.chat-list{overflow:auto;padding:3px 10px 20px;flex:1}
+.contact{
+  display:flex;align-items:center;gap:11px;padding:12px;
+  border-radius:14px;cursor:pointer;min-width:0;
+  transition:background .2s,transform .2s;
+  animation:fadeUp .25s ease both;
+}
+.contact:hover{background:var(--surface2)}
+.contact.selected{background:#222238}
+.contact .avatar{width:45px;height:45px;border-radius:15px}
 .contact-info{min-width:0;flex:1}
-.contact-info strong{font-size:14px}
-.contact small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.time{font-size:10px;color:var(--muted)}
-.main{display:flex;flex-direction:column;min-width:0;background:radial-gradient(ellipse at 50% 40%,#151426 0%,#0b0c13 65%)}
-.welcome{margin:auto;text-align:center;padding:30px}
-.welcome-icon{width:90px;height:90px;margin:auto auto 22px;border-radius:28px;background:linear-gradient(135deg,#8068f7,#4331a0);display:grid;place-items:center;font-size:38px;box-shadow:0 15px 50px #5944b344}
-.welcome h1{font-size:27px;margin-bottom:10px}
-.welcome p{color:var(--muted);line-height:1.6;max-width:360px}
-.chat-top{display:none;padding:17px 22px;border-bottom:1px solid var(--line);align-items:center;justify-content:space-between}
-.chat-top strong{display:block}
-.chat-top small{color:var(--muted)}
-.chat-messages{display:none;flex:1;overflow:auto;padding:22px;flex-direction:column;gap:12px}
-.message{max-width:65%;padding:12px 15px;border-radius:15px;background:#1b1e2b;align-self:flex-start;line-height:1.4;overflow-wrap:anywhere}
-.message.mine{align-self:flex-end;background:#5947a7}
-.composer{display:none;padding:16px 20px;border-top:1px solid var(--line);gap:10px}
-.composer input{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px;color:white;outline:none}
-.send,.primary{background:var(--accent);padding:12px 18px;border-radius:11px;font-weight:700}
-.actions{display:flex;gap:8px}
-.action{background:var(--panel2);padding:10px;border-radius:10px}
-.modal-bg{display:none;position:fixed;inset:0;background:#000b;z-index:5;align-items:center;justify-content:center;padding:18px}
-.modal{width:min(420px,100%);background:#151722;border:1px solid var(--line);border-radius:20px;padding:23px;box-shadow:0 20px 80px #0009}
-.modal h2{margin:0 0 20px}
-.modal input,.modal select{width:100%;padding:13px;background:#0c0e15;border:1px solid var(--line);border-radius:10px;color:white;margin:7px 0 13px;outline:none}
-.modal label{font-size:12px;color:var(--muted)}
-.modal-buttons{display:flex;gap:10px;margin-top:15px}
-.secondary{background:#292c39;padding:12px 17px;border-radius:11px}
-.sticker-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:15px}
-.sticker{background:#242637;padding:15px 5px;border-radius:12px;text-align:center;font-size:28px}
-@media(max-width:850px){.app{grid-template-columns:70px 270px 1fr}.sidebar{padding:15px 8px}.logo{font-size:0;padding:10px 8px 25px}.logo:after{content:"W";font-size:24px;color:var(--accent)}.profile{justify-content:center;padding:8px}.profile>div:last-child,.section,.nav span:not(.ico),.wenid{display:none}.nav{justify-content:center}.nav .ico{font-size:20px}}
-@media(max-width:600px){.app{grid-template-columns:60px 1fr}.main{display:none}.app.mobile-chat .sidebar,.app.mobile-chat .chats{display:none}.app.mobile-chat .main{display:flex}.app.mobile-chat{grid-template-columns:1fr}.chat-top{padding:14px}.chat-messages{padding:14px}.composer{padding:10px}.message{max-width:85%}}
+.contact-info strong{
+  display:block;font-size:13px;overflow:hidden;
+  white-space:nowrap;text-overflow:ellipsis;
+}
+.contact-info small{
+  display:block;font-size:11px;color:var(--muted);
+  margin-top:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+}
+.contact-meta{align-self:flex-start;color:#71788c;font-size:10px;white-space:nowrap}
+.empty-list{text-align:center;padding:35px 15px;color:var(--muted);font-size:12px;line-height:1.6}
+.create-button{
+  margin:8px 10px;padding:12px;border-radius:12px;
+  background:rgba(136,114,255,.14);color:#c5baff;
+  text-align:center;font-size:12px;font-weight:700;
+}
+.main{
+  min-width:0;display:flex;flex-direction:column;
+  background:
+    radial-gradient(ellipse at 50% 38%,rgba(105,81,190,.12),transparent 55%),
+    #0b0c13;
+}
+.welcome{margin:auto;text-align:center;padding:30px;max-width:470px;animation:fadeUp .5s ease}
+.welcome-icon{
+  width:92px;height:92px;border-radius:29px;margin:0 auto 23px;
+  display:grid;place-items:center;font-size:39px;
+  background:linear-gradient(135deg,#927dff,#5140b4);
+  box-shadow:0 15px 60px rgba(105,81,190,.3);
+  animation:float 4s ease-in-out infinite;
+}
+.welcome h1{font-size:27px;letter-spacing:-1px;margin:0 0 11px}
+.welcome p{color:var(--muted);font-size:13px;line-height:1.8;margin:0}
+.chat-top{
+  display:none;align-items:center;justify-content:space-between;
+  padding:15px 22px;border-bottom:1px solid var(--line);
+  background:rgba(15,16,25,.8);backdrop-filter:blur(15px);
+}
+.chat-person{display:flex;align-items:center;gap:11px;min-width:0}
+.chat-person .avatar{width:42px;height:42px}
+.chat-person strong,.chat-person small{display:block}
+.chat-person strong{font-size:13px}
+.chat-person small{font-size:11px;color:var(--muted);margin-top:4px}
+.chat-actions{display:flex;gap:8px}
+.chat-messages{
+  display:none;flex:1;overflow-y:auto;padding:24px 5%;
+  flex-direction:column;gap:10px;scroll-behavior:smooth;
+}
+.message{
+  max-width:min(68%,520px);align-self:flex-start;
+  background:#1b1e2b;border:1px solid rgba(255,255,255,.035);
+  padding:11px 14px;border-radius:16px 16px 16px 5px;
+  font-size:13px;line-height:1.55;overflow-wrap:anywhere;
+  animation:messageIn .22s ease both;
+}
+.message.mine{
+  align-self:flex-end;background:linear-gradient(135deg,#6955c8,#5542a8);
+  border-radius:16px 16px 5px 16px;
+}
+.message-time{display:block;text-align:right;font-size:9px;opacity:.55;margin-top:5px}
+.message img{max-width:180px;max-height:180px;object-fit:contain;border-radius:10px;display:block}
+.date-divider{text-align:center;color:var(--muted);font-size:10px;margin:12px}
+.composer{
+  display:none;align-items:center;gap:9px;padding:14px 20px;
+  border-top:1px solid var(--line);background:rgba(15,16,25,.85);
+}
+.composer input{
+  flex:1;min-width:0;background:var(--surface2);
+  border:1px solid var(--line);border-radius:13px;
+  padding:13px 15px;color:white;outline:none;font-size:13px;
+}
+.composer input:focus{border-color:rgba(136,114,255,.6)}
+.send{
+  width:45px;height:45px;border-radius:13px;
+  background:linear-gradient(135deg,#927dff,#6550d4);
+  font-size:18px;box-shadow:0 5px 20px rgba(105,81,190,.22);
+  transition:transform .2s;
+}
+.send:hover{transform:translateY(-2px)}
+.modal-bg{
+  display:none;position:fixed;inset:0;z-index:10;
+  background:rgba(0,0,0,.68);backdrop-filter:blur(8px);
+  align-items:center;justify-content:center;padding:18px;
+}
+.modal-bg.show{display:flex;animation:fade .18s ease}
+.modal{
+  width:min(430px,100%);max-height:85dvh;overflow:auto;
+  background:#171925;border:1px solid var(--line);
+  border-radius:22px;padding:23px;
+  box-shadow:0 25px 90px #0009;animation:modalIn .22s ease;
+}
+.modal h2{font-size:20px;margin:0 0 20px}
+.modal label{display:block;font-size:11px;color:var(--muted);margin:12px 0 6px}
+.modal input,.modal select{
+  width:100%;padding:12px 13px;border-radius:11px;
+  background:#0d0f17;border:1px solid var(--line);
+  color:white;outline:none;
+}
+.modal input:focus{border-color:var(--accent)}
+.modal-buttons{display:flex;gap:9px;margin-top:20px}
+.primary,.secondary{
+  padding:12px 17px;border-radius:11px;font-size:12px;font-weight:700;
+}
+.primary{background:var(--accent);color:white}
+.secondary{background:#292c3a;color:#d3d5e1}
+.modal-buttons button{flex:1}
+.sticker-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.sticker-item{
+  min-width:0;background:#242637;border-radius:12px;padding:10px;
+  display:grid;place-items:center;gap:7px;
+}
+.sticker-item img{width:65px;height:65px;object-fit:contain}
+.sticker-item small{font-size:10px;color:#c4c7d6;text-align:center;overflow-wrap:anywhere}
+.toast{
+  position:fixed;z-index:20;bottom:25px;left:50%;
+  transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  padding:12px 17px;border-radius:12px;background:#292d3c;
+  border:1px solid var(--line);font-size:12px;
+  transition:.25s;box-shadow:0 10px 35px #0007;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.auth-screen{
+  position:fixed;inset:0;z-index:30;background:var(--bg);
+  display:none;align-items:center;justify-content:center;padding:20px;
+}
+.auth-card{
+  width:min(410px,100%);padding:30px;border-radius:24px;
+  background:var(--surface);border:1px solid var(--line);
+  box-shadow:0 25px 90px #0008;animation:modalIn .3s ease;
+}
+.auth-logo{text-align:center;font-size:28px;font-weight:800;letter-spacing:-1px;margin-bottom:8px}
+.auth-logo span{color:var(--accent)}
+.auth-subtitle{text-align:center;color:var(--muted);font-size:12px;margin-bottom:25px}
+.auth-card label{display:block;color:var(--muted);font-size:11px;margin:13px 0 6px}
+.auth-card input{
+  width:100%;padding:13px;border-radius:11px;
+  border:1px solid var(--line);background:#0b0d14;color:white;outline:none;
+}
+.auth-card .primary{width:100%;margin-top:20px;padding:14px}
+.auth-switch{text-align:center;color:var(--muted);font-size:11px;margin-top:17px}
+.auth-switch button{background:none;color:#b7a8ff;font-size:11px}
+.auth-error{color:var(--danger);font-size:11px;margin-top:10px;min-height:15px}
+.mobile-back{display:none}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes messageIn{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes modalIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+@media(max-width:1050px){
+ .app{grid-template-columns:75px 290px minmax(0,1fr)}
+ .sidebar{padding:18px 9px}
+ .logo{font-size:0;padding:8px 10px 25px}
+ .logo:after{content:"W";font-size:25px;color:var(--accent)}
+ .profile{justify-content:center;padding:8px}
+ .profile-info,.section,.nav span:not(.ico),.wenid-card{display:none}
+ .nav{justify-content:center;padding:13px 5px}
+}
+@media(max-width:700px){
+ body{overflow:hidden}
+ .app{grid-template-columns:1fr}
+ .sidebar{display:none}
+ .chats{border:0}
+ .chat-head{padding:18px 16px 12px}
+ .chat-head h2{font-size:20px}
+ .main{display:none}
+ .app.mobile-chat .chats{display:none}
+ .app.mobile-chat .main{display:flex}
+ .app.mobile-chat{grid-template-columns:1fr}
+ .chat-top{padding:11px 13px}
+ .chat-messages{padding:16px 12px}
+ .message{max-width:86%}
+ .composer{padding:10px}
+ .mobile-back{display:inline-grid;place-items:center}
+ .chat-actions .icon-button{width:34px;height:34px}
+ .welcome{padding:24px}
+ .welcome h1{font-size:23px}
+ .contact{padding:12px 10px}
+}
 </style>
 </head>
 <body>
+
 <div class="app" id="app">
-<aside class="sidebar">
- <div class="logo">WenFit <span>Chat</span></div>
- <div class="profile">
-  <div class="avatar" id="avatar">W</div>
-  <div><strong id="profileName">Пользователь</strong><small id="profileStatus">В сети</small></div>
- </div>
- <div class="section">МЕНЮ</div>
- <button class="nav active" data-page="chats"><span class="ico">▣</span><span>Сообщения</span></button>
- <button class="nav" data-page="groups"><span class="ico">♧</span><span>Группы</span></button>
- <button class="nav" data-page="channels"><span class="ico">◉</span><span>Каналы</span></button>
- <button class="nav" data-page="stickers"><span class="ico">✳</span><span>Мои стикеры</span></button>
- <div class="section">АККАУНТ</div>
- <button class="nav" id="findFriend"><span class="ico">⌕</span><span>Найти друга</span></button>
- <button class="nav" id="settings"><span class="ico">⚙</span><span>Настройки</span></button>
- <div class="bottom">
-  <div class="wenid"><small>ТВОЙ WENID</small><strong id="myWenId">WN--------</strong><button class="nav" id="copyId">▢ <span>Скопировать ID</span></button></div>
- </div>
-</aside>
+  <aside class="sidebar">
+    <div class="logo">WenFit <span>Chat</span></div>
 
-<section class="chats">
- <div class="chat-head">
-  <h2 id="listTitle">Сообщения</h2>
-  <input class="search" id="search" placeholder="Поиск...">
-  <div class="tabs">
-   <button class="tab active" data-filter="all">Все</button>
-   <button class="tab" data-filter="unread">Новые</button>
-  </div>
- </div>
- <div class="chat-list" id="chatList">
-  <div class="contact"><div class="avatar">W</div><div class="contact-info"><strong>Добро пожаловать</strong><small>Твои чаты появятся здесь</small></div></div>
- </div>
-</section>
+    <div class="profile">
+      <div class="avatar" id="profileAvatar">W</div>
+      <div class="profile-info">
+        <strong id="profileName">Загрузка...</strong>
+        <small>● В сети</small>
+      </div>
+    </div>
 
-<main class="main">
- <div class="welcome" id="welcome">
-  <div class="welcome-icon">✦</div>
-  <h1>Добро пожаловать в WenFit</h1>
-  <p>Общайся с друзьями, создавай группы и каналы, отправляй сообщения и собственные стикеры.</p>
- </div>
- <div class="chat-top" id="chatTop">
-  <div><strong id="chatName">Чат</strong><small id="chatStatus">WenFit Chat</small></div>
-  <div class="actions"><button class="action">☎</button><button class="action">⋯</button></div>
- </div>
- <div class="chat-messages" id="messages"></div>
- <form class="composer" id="composer">
-  <button class="action" type="button" id="emojiButton">✳</button>
-  <input id="messageInput" placeholder="Написать сообщение..." autocomplete="off">
-  <button class="send">➤</button>
- </form>
-</main>
+    <div class="section">ОСНОВНОЕ</div>
+    <button class="nav active" data-page="chats"><span class="ico">▣</span><span>Сообщения</span></button>
+    <button class="nav" data-page="groups"><span class="ico">♧</span><span>Группы</span></button>
+    <button class="nav" data-page="channels"><span class="ico">◉</span><span>Каналы</span></button>
+    <button class="nav" data-page="stickers"><span class="ico">✳</span><span>Мои стикеры</span></button>
+
+    <div class="section">КОНТАКТЫ</div>
+    <button class="nav" id="findFriend"><span class="ico">⌕</span><span>Найти по WenID</span></button>
+    <button class="nav" id="settings"><span class="ico">⚙</span><span>Аккаунт</span></button>
+
+    <div class="sidebar-bottom">
+      <div class="wenid-card">
+        <small>ТВОЙ WENID</small>
+        <strong id="myWenId">WN--------</strong>
+        <button class="copy-id" id="copyId">▢ Скопировать ID</button>
+      </div>
+      <button class="nav" id="logoutButton" style="margin-top:10px">
+        <span class="ico">↪</span><span>Выйти</span>
+      </button>
+    </div>
+  </aside>
+
+  <section class="chats">
+    <div class="chat-head">
+      <div class="head-line">
+        <h2 id="listTitle">Сообщения</h2>
+        <button class="icon-button" id="newAction" title="Создать">＋</button>
+      </div>
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input class="search" id="search" placeholder="Поиск по чатам...">
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-filter="all">Все</button>
+        <button class="tab" data-filter="unread">Недавние</button>
+      </div>
+    </div>
+    <div class="chat-list" id="chatList">
+      <div class="empty-list">Загружаем чаты...</div>
+    </div>
+  </section>
+
+  <main class="main">
+    <div class="welcome" id="welcome">
+      <div class="welcome-icon">✦</div>
+      <h1>Добро пожаловать в WenFit</h1>
+      <p>Твоё пространство для общения. Выбери диалог слева или найди друга по WenID, чтобы начать переписку.</p>
+    </div>
+
+    <div class="chat-top" id="chatTop">
+      <div class="chat-person">
+        <button class="icon-button mobile-back" id="mobileBack">←</button>
+        <div class="avatar" id="chatAvatar">W</div>
+        <div>
+          <strong id="chatName">Чат</strong>
+          <small id="chatStatus">WenFit Chat</small>
+        </div>
+      </div>
+      <div class="chat-actions">
+        <button class="icon-button" id="refreshChat" title="Обновить">↻</button>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="messages"></div>
+
+    <form class="composer" id="composer">
+      <button class="icon-button" type="button" id="emojiButton" title="Стикеры">✳</button>
+      <input id="messageInput" placeholder="Написать сообщение..." autocomplete="off" maxlength="4000">
+      <button class="send" type="submit" title="Отправить">➤</button>
+    </form>
+  </main>
 </div>
 
 <div class="modal-bg" id="modalBg">
- <div class="modal">
-  <h2 id="modalTitle">Создать</h2>
-  <div id="modalContent"></div>
-  <div class="modal-buttons">
-   <button class="primary" id="modalSubmit">Продолжить</button>
-   <button class="secondary" id="modalClose">Отмена</button>
+  <div class="modal">
+    <h2 id="modalTitle">Окно</h2>
+    <div id="modalContent"></div>
+    <div class="modal-buttons">
+      <button class="primary" id="modalSubmit">Продолжить</button>
+      <button class="secondary" id="modalClose">Отмена</button>
+    </div>
   </div>
- </div>
 </div>
 
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-logo">WenFit <span>Chat</span></div>
+    <div class="auth-subtitle" id="authSubtitle">Войди, чтобы продолжить общение</div>
+    <form id="authForm">
+      <div id="displayNameField" style="display:none">
+        <label>Отображаемое имя</label>
+        <input id="authDisplayName" maxlength="40" autocomplete="name" placeholder="Как тебя называть?">
+      </div>
+      <label>Логин</label>
+      <input id="authUsername" maxlength="24" autocomplete="username" required placeholder="Твой логин">
+      <label>Пароль</label>
+      <input id="authPassword" type="password" autocomplete="current-password" required placeholder="Твой пароль">
+      <div class="auth-error" id="authError"></div>
+      <button class="primary" id="authSubmit" type="submit">Войти</button>
+    </form>
+    <div class="auth-switch">
+      <span id="authSwitchText">Нет аккаунта?</span>
+      <button id="authSwitchButton" type="button">Зарегистрироваться</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
 <script>
-const API="/api";
-const app=document.getElementById("app");
-let currentUser=null;
-let currentChat=null;
-let socket=null;
-let currentPage="chats";
-let rooms=[];
-let stickers=[];
+"use strict";
 
-async function api(path,options={}){
- const response=await fetch(API+path,{
-  credentials:"include",
-  headers:{"Content-Type":"application/json",...(options.headers||{})},
-  ...options
- });
- const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(data.error||"Ошибка запроса");
- return data;
+const API = "/api";
+const $ = id => document.getElementById(id);
+
+let currentUser = null;
+let currentChat = null;
+let currentPage = "chats";
+let rooms = [];
+let stickers = [];
+let authMode = "login";
+let toastTimer = null;
+let refreshTimer = null;
+
+async function api(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (options.body && !(options.body instanceof FormData)) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const response = await fetch(API + path, {
+    ...options,
+    headers,
+    credentials: "include"
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.error || data.message || `Ошибка сервера: ${response.status}`);
+  }
+  return data;
 }
 
-function openModal(title,html,callback){
- document.getElementById("modalTitle").textContent=title;
- document.getElementById("modalContent").innerHTML=html;
- document.getElementById("modalBg").style.display="flex";
- document.getElementById("modalSubmit").onclick=callback;
-}
-function closeModal(){document.getElementById("modalBg").style.display="none"}
-document.getElementById("modalClose").onclick=closeModal;
-
-function showError(error){alert(error.message||"Ошибка")}
-function selectPage(page){
- currentPage=page;
- document.querySelectorAll(".nav[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
- document.getElementById("listTitle").textContent={chats:"Сообщения",groups:"Группы",channels:"Каналы",stickers:"Мои стикеры"}[page];
- document.getElementById("welcome").style.display="block";
- document.getElementById("chatTop").style.display="none";
- document.getElementById("messages").style.display="none";
- document.getElementById("composer").style.display="none";
- currentChat=null;
- if(page==="groups"||page==="channels")loadRooms();
- else if(page==="stickers")loadStickers();
- else loadChats();
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
 }
 
-document.querySelectorAll(".nav[data-page]").forEach(button=>{
- button.onclick=()=>selectPage(button.dataset.page);
+function showToast(message) {
+  const el = $("toast");
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function showError(error) {
+  showToast(error?.message || "Что-то пошло не так");
+  console.error(error);
+}
+
+function openModal(title, html, callback, submitText = "Продолжить") {
+  $("modalTitle").textContent = title;
+  $("modalContent").innerHTML = html;
+  $("modalSubmit").textContent = submitText;
+  $("modalBg").classList.add("show");
+  $("modalSubmit").onclick = callback;
+}
+
+function closeModal() {
+  $("modalBg").classList.remove("show");
+}
+
+$("modalClose").onclick = closeModal;
+$("modalBg").addEventListener("click", event => {
+  if (event.target === $("modalBg")) closeModal();
 });
 
-async function loadChats(){
- try{
-  const data=await api("/chats");
-  const list=document.getElementById("chatList");
-  list.innerHTML="";
-  (data.chats||[]).forEach(user=>addContact(user));
- }catch(e){console.error(e)}
+function avatarText(user) {
+  const name = user?.displayName || user?.username || user?.title || "?";
+  return String(name).trim().charAt(0).toUpperCase() || "?";
 }
 
-function addContact(user){
- const list=document.getElementById("chatList");
- const el=document.createElement("div");
- el.className="contact";
- el.innerHTML=`<div class="avatar">${escapeHtml((user.displayName||user.username||"?")[0].toUpperCase())}</div>
- <div class="contact-info"><strong>${escapeHtml(user.displayName||user.username)}</strong><small>@${escapeHtml(user.username||"")}</small></div>`;
- el.onclick=()=>openChat(user);
- list.appendChild(el);
+function setAvatar(element, user) {
+  element.textContent = avatarText(user);
+  if (user?.avatarColor) element.style.background = user.avatarColor;
 }
 
-async function openChat(user){
- currentChat={...user,type:"private"};
- app.classList.add("mobile-chat");
- document.getElementById("welcome").style.display="none";
- document.getElementById("chatTop").style.display="flex";
- document.getElementById("messages").style.display="flex";
- document.getElementById("composer").style.display="flex";
- document.getElementById("chatName").textContent=user.title||user.displayName||user.username;
- document.getElementById("chatStatus").textContent=user.wenId||"Личный чат";
- const data=await api("/messages/"+user.id);
- renderMessages(data.messages||[]);
+function formatTime(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString("ru-RU", {hour:"2-digit",minute:"2-digit"});
 }
 
-function renderMessages(messages){
- const box=document.getElementById("messages");
- box.innerHTML="";
- messages.forEach(message=>{
-  const el=document.createElement("div");
-  el.className="message"+(message.sender_id===currentUser.id?" mine":"");
-  el.textContent=message.content;
-  box.appendChild(el);
- });
- box.scrollTop=box.scrollHeight;
+function showAuth(mode = "login") {
+  authMode = mode;
+  const register = mode === "register";
+  $("displayNameField").style.display = register ? "block" : "none";
+  $("authSubtitle").textContent = register
+    ? "Создай аккаунт WenFit Chat"
+    : "Войди, чтобы продолжить общение";
+  $("authSubmit").textContent = register ? "Создать аккаунт" : "Войти";
+  $("authSwitchText").textContent = register ? "Уже есть аккаунт?" : "Нет аккаунта?";
+  $("authSwitchButton").textContent = register ? "Войти" : "Зарегистрироваться";
+  $("authError").textContent = "";
+  $("authScreen").style.display = "flex";
 }
 
-document.getElementById("composer").onsubmit=async e=>{
- e.preventDefault();
- if(!currentChat)return;
- const input=document.getElementById("messageInput");
- const content=input.value.trim();
- if(!content)return;
- try{
-  if(currentChat.type==="private"){
-   await api("/messages",{method:"POST",body:JSON.stringify({receiverId:currentChat.id,content})});
-  }else{
-   await api(`/rooms/${currentChat.id}/messages`,{method:"POST",body:JSON.stringify({content})});
+$("authSwitchButton").onclick = () => showAuth(authMode === "login" ? "register" : "login");
+
+$("authForm").onsubmit = async event => {
+  event.preventDefault();
+  const username = $("authUsername").value.trim();
+  const password = $("authPassword").value;
+  const displayName = $("authDisplayName").value.trim();
+
+  $("authError").textContent = "";
+  $("authSubmit").disabled = true;
+
+  try {
+    const endpoint = authMode === "register" ? "/register" : "/login";
+    const payload = authMode === "register"
+      ? { username, displayName, password }
+      : { username, password };
+
+    await api(endpoint, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+
+    $("authScreen").style.display = "none";
+    await init();
+    showToast(authMode === "register" ? "Аккаунт создан!" : "С возвращением!");
+  } catch (error) {
+    $("authError").textContent = error.message;
+  } finally {
+    $("authSubmit").disabled = false;
   }
-  input.value="";
-  await openCurrentChat();
- }catch(e){showError(e)}
 };
 
-async function openCurrentChat(){
- if(currentChat.type==="private"){
-  const data=await api("/messages/"+currentChat.id);
-  renderMessages(data.messages||[]);
- }else{
-  const data=await api(`/rooms/${currentChat.id}/messages`);
-  renderMessages(data.messages||[]);
- }
+function updateProfile() {
+  $("profileName").textContent = currentUser.displayName || currentUser.username;
+  $("myWenId").textContent = currentUser.wenId || "Не назначен";
+  setAvatar($("profileAvatar"), currentUser);
 }
 
-async function loadRooms(){
- try{
-  const data=await api("/rooms");
-  rooms=data.rooms||[];
-  const type=currentPage==="groups"?"group":"channel";
-  const filtered=rooms.filter(room=>room.type===type);
-  const list=document.getElementById("chatList");
-  list.innerHTML="";
-  const create=document.createElement("button");
-  create.className="nav active";
-  create.textContent=type==="group"?"+ Создать группу":"+ Создать канал";
-  create.style.margin="8px 0";
-  create.onclick=()=>createRoom(type);
-  list.appendChild(create);
-  filtered.forEach(room=>{
-   const el=document.createElement("div");
-   el.className="contact";
-   el.innerHTML=`<div class="avatar">${type==="group"?"♧":"◉"}</div><div class="contact-info"><strong>${escapeHtml(room.title)}</strong><small>${escapeHtml(room.description||"WenFit")}</small></div>`;
-   el.onclick=()=>openRoom(room);
-   list.appendChild(el);
+function selectPage(page) {
+  currentPage = page;
+  currentChat = null;
+  $("app").classList.remove("mobile-chat");
+
+  document.querySelectorAll(".nav[data-page]").forEach(button => {
+    button.classList.toggle("active", button.dataset.page === page);
   });
- }catch(e){showError(e)}
+
+  $("listTitle").textContent = ({
+    chats:"Сообщения",
+    groups:"Группы",
+    channels:"Каналы",
+    stickers:"Мои стикеры"
+  })[page] || "Сообщения";
+
+  $("welcome").style.display = "block";
+  $("chatTop").style.display = "none";
+  $("messages").style.display = "none";
+  $("composer").style.display = "none";
+  $("search").value = "";
+
+  if (page === "groups" || page === "channels") loadRooms();
+  else if (page === "stickers") loadStickers();
+  else loadChats();
 }
 
-function createRoom(type){
- openModal(type==="group"?"Новая группа":"Новый канал",`
-  <label>Название</label><input id="roomTitle" maxlength="80" placeholder="Например, Друзья">
-  <label>Описание</label><input id="roomDescription" placeholder="О чём это сообщество?">
-  <label>Твой пароль</label><input id="roomPassword" type="password" placeholder="Подтверди пароль">
- `,async()=>{
-  try{
-   await api("/rooms",{method:"POST",body:JSON.stringify({
-    title:document.getElementById("roomTitle").value,
-    description:document.getElementById("roomDescription").value,
-    type,password:document.getElementById("roomPassword").value
-   })});
-   closeModal();loadRooms();
-  }catch(e){showError(e)}
- });
+document.querySelectorAll(".nav[data-page]").forEach(button => {
+  button.onclick = () => selectPage(button.dataset.page);
+});
+
+function renderEmpty(message) {
+  $("chatList").innerHTML = `<div class="empty-list">${escapeHtml(message)}</div>`;
 }
 
-async function openRoom(room){
- currentChat={...room,type:"room"};
- app.classList.add("mobile-chat");
- document.getElementById("welcome").style.display="none";
- document.getElementById("chatTop").style.display="flex";
- document.getElementById("messages").style.display="flex";
- document.getElementById("composer").style.display="flex";
- document.getElementById("chatName").textContent=room.title;
- document.getElementById("chatStatus").textContent=room.type==="channel"?"Канал":"Группа";
- await openCurrentChat();
+async function loadChats() {
+  try {
+    const data = await api("/chats");
+    const list = $("chatList");
+    list.innerHTML = "";
+
+    const chats = data.chats || [];
+    if (!chats.length) {
+      renderEmpty("Пока нет диалогов.<br>Найди друга по WenID, чтобы начать общение.");
+      return;
+    }
+
+    chats.forEach(user => addContact(user));
+  } catch (error) {
+    renderEmpty("Не удалось загрузить чаты.");
+    showError(error);
+  }
 }
 
-async function loadStickers(){
- const data=await api("/stickers");
- stickers=data.stickers||[];
- const list=document.getElementById("chatList");
- list.innerHTML="";
- const create=document.createElement("button");
- create.className="nav active";
- create.textContent="+ Создать стикер";
- create.onclick=createSticker;
- list.appendChild(create);
- stickers.forEach(sticker=>{
-  const el=document.createElement("div");
-  el.className="contact";
-  el.innerHTML=`<div class="avatar">${escapeHtml(sticker.emoji)}</div><div class="contact-info"><strong>${escapeHtml(sticker.title)}</strong><small>Мой стикер</small></div>`;
+function addContact(user) {
+  const list = $("chatList");
+  const el = document.createElement("div");
+  el.className = "contact";
+  el.dataset.search = `${user.displayName || ""} ${user.username || ""} ${user.wenId || ""}`.toLowerCase();
+
+  const avatar = document.createElement("div");
+  avatar.className = "avatar";
+  setAvatar(avatar, user);
+
+  const info = document.createElement("div");
+  info.className = "contact-info";
+
+  const name = document.createElement("strong");
+  name.textContent = user.displayName || user.username || "Пользователь";
+
+  const preview = document.createElement("small");
+  preview.textContent = user.lastMessage || `@${user.username || ""}`;
+
+  info.append(name, preview);
+
+  const meta = document.createElement("div");
+  meta.className = "contact-meta";
+  meta.textContent = formatTime(user.lastTime);
+
+  el.append(avatar, info, meta);
+  el.onclick = () => openChat(user);
   list.appendChild(el);
- });
 }
 
-function createSticker(){
- openModal("Новый стикер",`
-  <label>Эмодзи</label><input id="stickerEmoji" maxlength="8" placeholder="😎">
-  <label>Название</label><input id="stickerTitle" maxlength="40" placeholder="Мой стикер">
-  <label>Пароль от аккаунта</label><input id="stickerPassword" type="password" placeholder="Подтверди пароль">
- `,async()=>{
-  try{
-   await api("/stickers",{method:"POST",body:JSON.stringify({
-    emoji:document.getElementById("stickerEmoji").value,
-    title:document.getElementById("stickerTitle").value,
-    password:document.getElementById("stickerPassword").value
-   })});
-   closeModal();loadStickers();
-  }catch(e){showError(e)}
- });
+async function openChat(user) {
+  currentChat = { ...user, type:"private" };
+  $("app").classList.add("mobile-chat");
+
+  $("welcome").style.display = "none";
+  $("chatTop").style.display = "flex";
+  $("messages").style.display = "flex";
+  $("composer").style.display = "flex";
+
+  $("chatName").textContent = user.displayName || user.username || "Чат";
+  $("chatStatus").textContent = user.wenId || `@${user.username || ""}`;
+  setAvatar($("chatAvatar"), user);
+
+  document.querySelectorAll(".contact").forEach(el => el.classList.remove("selected"));
+  await openCurrentChat();
 }
 
-document.getElementById("findFriend").onclick=()=>{
- openModal("Найти друга по WenID",`
-  <label>WenID пользователя</label>
-  <input id="friendWenId" placeholder="WN12345678">
- `,async()=>{
-  try{
-   const data=await api("/users/by-wenid/"+encodeURIComponent(document.getElementById("friendWenId").value.trim()));
-   closeModal();openChat(data.user);
-  }catch(e){showError(e)}
- });
-};
+async function openRoom(room) {
+  currentChat = { ...room, type:"room" };
+  $("app").classList.add("mobile-chat");
 
-document.getElementById("copyId").onclick=async()=>{
- try{await navigator.clipboard.writeText(currentUser.wenId);alert("WenID скопирован")}
- catch{alert(currentUser.wenId)}
-};
+  $("welcome").style.display = "none";
+  $("chatTop").style.display = "flex";
+  $("messages").style.display = "flex";
+  $("composer").style.display = "flex";
 
-document.getElementById("search").oninput=e=>{
- const query=e.target.value.toLowerCase();
- document.querySelectorAll(".contact").forEach(el=>{
-  el.style.display=el.textContent.toLowerCase().includes(query)?"flex":"none";
- });
-};
+  $("chatName").textContent = room.title;
+  $("chatStatus").textContent = room.type === "channel" ? "Канал" : "Группа";
+  $("chatAvatar").textContent = room.type === "channel" ? "◉" : "♧";
 
-document.getElementById("settings").onclick=()=>{
- openModal("Настройки",`
-  <label>Имя профиля</label><input id="newDisplayName" value="${escapeHtml(currentUser.displayName||"")}">
-  <p style="color:#85899b;font-size:12px">WenID: ${escapeHtml(currentUser.wenId||"")}</p>
- `,()=>alert("Изменение имени пока не подключено к серверу."));
-};
-
-document.getElementById("emojiButton").onclick=()=>{
- if(!stickers.length){alert("Сначала создай стикеры");return}
- openModal("Мои стикеры",`<div class="sticker-grid">${stickers.map(s=>`<button class="sticker" data-emoji="${escapeHtml(s.emoji)}">${escapeHtml(s.emoji)}</button>`).join("")}</div>`,closeModal);
- document.querySelectorAll(".sticker").forEach(el=>el.onclick=()=>{
-  document.getElementById("messageInput").value+=el.dataset.emoji;
-  closeModal();
- });
-};
-
-function escapeHtml(value){
- return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  await openCurrentChat();
 }
 
-async function init(){
- try{
-  const data=await api("/me");
-  currentUser=data.user;
-  document.getElementById("profileName").textContent=currentUser.displayName||currentUser.username;
-  document.getElementById("avatar").textContent=(currentUser.displayName||currentUser.username||"W")[0].toUpperCase();
-  document.getElementById("myWenId").textContent=currentUser.wenId||"Не назначен";
-  await loadChats();
- }catch(e){
-  document.getElementById("welcome").innerHTML=`
-   <div class="welcome-icon">✦</div>
-   <h1>WenFit Chat</h1>
-   <p>Войди в аккаунт, чтобы начать общение.</p>
-   <button class="primary" onclick="location.href='/login.html'">Войти</button>`;
- }
+function renderMessages(messages) {
+  const box = $("messages");
+  box.innerHTML = "";
+
+  if (!messages.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-list";
+    empty.textContent = "Здесь пока нет сообщений. Начни общение!";
+    box.appendChild(empty);
+    return;
+  }
+
+  messages.forEach(message => {
+    const mine = Number(message.sender_id) === Number(currentUser.id);
+    const el = document.createElement("div");
+    el.className = "message" + (mine ? " mine" : "");
+
+    const body = String(message.body ?? "");
+    if (body.startsWith("STICKER:")) {
+      const image = document.createElement("img");
+      image.src = body.slice(8);
+      image.alt = "Стикер";
+      el.appendChild(image);
+    } else {
+      const text = document.createElement("div");
+      text.textContent = body;
+      el.appendChild(text);
+    }
+
+    if (!mine && currentChat?.type === "room" && message.display_name) {
+      const sender = document.createElement("small");
+      sender.textContent = message.display_name;
+      sender.style.display = "block";
+      sender.style.opacity = ".65";
+      sender.style.marginBottom = "5px";
+      el.prepend(sender);
+    }
+
+    const time = document.createElement("span");
+    time.className = "message-time";
+    time.textContent = formatTime(message.created_at);
+    el.appendChild(time);
+
+    box.appendChild(el);
+  });
+
+  box.scrollTop = box.scrollHeight;
 }
+
+async function openCurrentChat() {
+  if (!currentChat) return;
+
+  try {
+    if (currentChat.type === "private") {
+      const data = await api("/messages/" + encodeURIComponent(currentChat.id));
+      renderMessages(data.messages || []);
+    } else {
+      const data = await api(`/rooms/${encodeURIComponent(currentChat.id)}/messages`);
+      renderMessages(data.messages || []);
+    }
+  } catch (error) {
+    showError(error);
+  }
+}
+
+$("composer").onsubmit = async event => {
+  event.preventDefault();
+  if (!currentChat) return;
+
+  const input = $("messageInput");
+  const body = input.value.trim();
+  if (!body) return;
+
+  const sendButton = $("composer").querySelector(".send");
+  sendButton.disabled = true;
+
+  try {
+    if (currentChat.type === "private") {
+      await api("/messages", {
+        method:"POST",
+        body:JSON.stringify({
+          receiverId:currentChat.id,
+          body
+        })
+      });
+    } else {
+      await api(`/rooms/${encodeURIComponent(currentChat.id)}/messages`, {
+        method:"POST",
+        body:JSON.stringify({ body })
+      });
+    }
+
+    input.value = "";
+    await openCurrentChat();
+  } catch (error) {
+    showError(error);
+  } finally {
+    sendButton.disabled = false;
+    input.focus();
+  }
+};
+
+$("mobileBack").onclick = () => {
+  $("app").classList.remove("mobile-chat");
+  currentChat = null;
+};
+
+$("refreshChat").onclick = openCurrentChat;
+
+async function loadRooms() {
+  try {
+    const data = await api("/rooms");
+    rooms = data.rooms || [];
+
+    const type = currentPage === "groups" ? "group" : "channel";
+    const filtered = rooms.filter(room => room.type === type);
+    const list = $("chatList");
+    list.innerHTML = "";
+
+    const create = document.createElement("button");
+    create.className = "create-button";
+    create.textContent = type === "group" ? "＋ Создать группу" : "＋ Создать канал";
+    create.onclick = () => createRoom(type);
+    list.appendChild(create);
+
+    if (!filtered.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-list";
+      empty.textContent = type === "group"
+        ? "У тебя пока нет групп."
+        : "У тебя пока нет каналов.";
+      list.appendChild(empty);
+    }
+
+    filtered.forEach(room => {
+      const el = document.createElement("div");
+      el.className = "contact";
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar";
+      avatar.textContent = type === "group" ? "♧" : "◉";
+
+      const info = document.createElement("div");
+      info.className = "contact-info";
+
+      const name = document.createElement("strong");
+      name.textContent = room.title;
+
+      const description = document.createElement("small");
+      description.textContent = room.description || (type === "group" ? "Группа WenFit" : "Канал WenFit");
+
+      info.append(name, description);
+      el.append(avatar, info);
+      el.onclick = () => openRoom(room);
+      list.appendChild(el);
+    });
+  } catch (error) {
+    showError(error);
+    renderEmpty("Не удалось загрузить список.");
+  }
+}
+
+function createRoom(type) {
+  openModal(
+    type === "group" ? "Создать группу" : "Создать канал",
+    `
+      <label>Название</label>
+      <input id="roomTitle" maxlength="80" placeholder="Например, Друзья">
+      <label>Описание</label>
+      <input id="roomDescription" maxlength="250" placeholder="Описание сообщества">
+      <label>Пароль аккаунта</label>
+      <input id="roomPassword" type="password" placeholder="Подтверди пароль">
+    `,
+    async () => {
+      const title = $("roomTitle").value.trim();
+      const description = $("roomDescription").value.trim();
+      const password = $("roomPassword").value;
+
+      if (!title || !password) {
+        showToast("Заполни название и пароль");
+        return;
+      }
+
+      try {
+        await api("/rooms", {
+          method:"POST",
+          body:JSON.stringify({ title, description, type, password })
+        });
+        closeModal();
+        showToast(type === "group" ? "Группа создана" : "Канал создан");
+        await loadRooms();
+      } catch (error) {
+        showError(error);
+      }
+    }
+  );
+}
+
+async function loadStickers() {
+  try {
+    const data = await api("/stickers");
+    stickers = data.stickers || [];
+    const list = $("chatList");
+    list.innerHTML = "";
+
+    const create = document.createElement("button");
+    create.className = "create-button";
+    create.textContent = "＋ Добавить стикер";
+    create.onclick = createSticker;
+    list.appendChild(create);
+
+    if (!stickers.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-list";
+      empty.textContent = "Стикеров пока нет. Добавь первый!";
+      list.appendChild(empty);
+    }
+
+    stickers.forEach(sticker => {
+      const el = document.createElement("div");
+      el.className = "contact";
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar";
+      avatar.textContent = "✳";
+
+      const info = document.createElement("div");
+      info.className = "contact-info";
+
+      const name = document.createElement("strong");
+      name.textContent = sticker.title || "Стикер";
+
+      const sub = document.createElement("small");
+      sub.textContent = "Мой стикер";
+
+      info.append(name, sub);
+      el.append(avatar, info);
+      list.appendChild(el);
+    });
+  } catch (error) {
+    showError(error);
+    renderEmpty("Не удалось загрузить стикеры.");
+  }
+}
+
+function createSticker() {
+  openModal(
+    "Добавить стикер",
+    `
+      <label>Название стикера</label>
+      <input id="stickerTitle" maxlength="40" placeholder="Например, Привет">
+      <label>Изображение (PNG, JPG или WebP)</label>
+      <input id="stickerFile" type="file" accept="image/png,image/jpeg,image/webp">
+      <label>Пароль аккаунта</label>
+      <input id="stickerPassword" type="password" placeholder="Подтверди пароль">
+      <p style="font-size:10px;color:var(--muted)">Для стикеров лучше использовать квадратные изображения.</p>
+    `,
+    async () => {
+      const title = $("stickerTitle").value.trim();
+      const file = $("stickerFile").files[0];
+      const password = $("stickerPassword").value;
+
+      if (!title || !file || !password) {
+        showToast("Заполни все поля и выбери изображение");
+        return;
+      }
+
+      if (!["image/png","image/jpeg","image/webp"].includes(file.type)) {
+        showToast("Поддерживаются PNG, JPG и WebP");
+        return;
+      }
+
+      if (file.size > 700 * 1024) {
+        showToast("Изображение должно быть меньше 700 КБ");
+        return;
+      }
+
+      try {
+        const imageData = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error("Не удалось прочитать файл"));
+          reader.readAsDataURL(file);
+        });
+
+        await api("/stickers", {
+          method:"POST",
+          body:JSON.stringify({ title, imageData, password })
+        });
+
+        closeModal();
+        showToast("Стикер добавлен");
+        await loadStickers();
+      } catch (error) {
+        showError(error);
+      }
+    }
+  );
+}
+
+$("emojiButton").onclick = async () => {
+  if (!currentChat || currentChat.type !== "private") {
+    showToast("Отправка стикеров доступна в личных чатах");
+    return;
+  }
+
+  try {
+    const data = await api("/stickers");
+    stickers = data.stickers || [];
+
+    if (!stickers.length) {
+      showToast("Сначала добавь стикер");
+      return;
+    }
+
+    const html = `
+      <div class="sticker-grid">
+        ${stickers.map((sticker, index) => `
+          <button class="sticker-item" data-index="${index}">
+            <img src="${escapeHtml(sticker.image_data)}" alt="">
+            <small>${escapeHtml(sticker.title)}</small>
+          </button>
+        `).join("")}
+      </div>
+    `;
+
+    openModal("Мои стикеры", html, closeModal, "Закрыть");
+
+    document.querySelectorAll(".sticker-item").forEach(button => {
+      button.onclick = async () => {
+        const sticker = stickers[Number(button.dataset.index)];
+        if (!sticker) return;
+
+        try {
+          await api("/stickers/send", {
+            method:"POST",
+            body:JSON.stringify({
+              receiverId:currentChat.id,
+              stickerId:sticker.id
+            })
+          });
+          closeModal();
+          await openCurrentChat();
+        } catch (error) {
+          showError(error);
+        }
+      };
+    });
+  } catch (error) {
+    showError(error);
+  }
+};
+
+$("findFriend").onclick = () => {
+  openModal(
+    "Найти друга",
+    `
+      <label>WenID пользователя</label>
+      <input id="friendWenId" maxlength="20" placeholder="WN12345678">
+    `,
+    async () => {
+      const wenId = $("friendWenId").value.trim();
+      if (!wenId) {
+        showToast("Введи WenID");
+        return;
+      }
+
+      try {
+        const data = await api("/users/by-wenid/" + encodeURIComponent(wenId));
+        if (!data.user) throw new Error("Пользователь не найден");
+
+        closeModal();
+        await openChat(data.user);
+      } catch (error) {
+        showError(error);
+      }
+    }
+  );
+};
+
+$("copyId").onclick = async () => {
+  const id = currentUser?.wenId;
+  if (!id) return showToast("WenID пока не назначен");
+
+  try {
+    await navigator.clipboard.writeText(id);
+    showToast("WenID скопирован");
+  } catch {
+    showToast(id);
+  }
+};
+
+$("settings").onclick = () => {
+  openModal(
+    "Аккаунт",
+    `
+      <label>Имя пользователя</label>
+      <input value="${escapeHtml(currentUser.displayName || currentUser.username)}" disabled>
+      <label>Логин</label>
+      <input value="${escapeHtml(currentUser.username)}" disabled>
+      <label>Твой WenID</label>
+      <input value="${escapeHtml(currentUser.wenId || "Не назначен")}" disabled>
+      <p style="font-size:11px;color:var(--muted)">Данные профиля отображаются из твоего аккаунта.</p>
+    `,
+    closeModal,
+    "Готово"
+  );
+};
+
+$("logoutButton").onclick = async () => {
+  if (!confirm("Выйти из аккаунта WenFit Chat?")) return;
+
+  try {
+    await api("/logout", { method:"POST" });
+    currentUser = null;
+    clearInterval(refreshTimer);
+    $("app").classList.remove("mobile-chat");
+    showAuth("login");
+  } catch (error) {
+    showError(error);
+  }
+};
+
+$("search").oninput = event => {
+  const query = event.target.value.toLowerCase().trim();
+  document.querySelectorAll(".contact").forEach(el => {
+    const text = (el.dataset.search || el.textContent).toLowerCase();
+    el.style.display = text.includes(query) ? "flex" : "none";
+  });
+};
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+    tab.classList.add("active");
+    // Сервер пока не предоставляет отдельный фильтр непрочитанных.
+    // Оба режима показывают доступные диалоги.
+  };
+});
+
+$("newAction").onclick = () => {
+  if (currentPage === "groups") return createRoom("group");
+  if (currentPage === "channels") return createRoom("channel");
+  if (currentPage === "stickers") return createSticker();
+  $("findFriend").click();
+};
+
+async function init() {
+  try {
+    const data = await api("/me");
+    if (!data.user) throw new Error("Не авторизован");
+
+    currentUser = data.user;
+    updateProfile();
+    $("authScreen").style.display = "none";
+
+    await loadChats();
+
+    clearInterval(refreshTimer);
+    refreshTimer = setInterval(() => {
+      if (document.hidden || !currentUser) return;
+      if (currentChat) openCurrentChat();
+      else if (currentPage === "chats") loadChats();
+    }, 7000);
+  } catch (error) {
+    currentUser = null;
+    $("authScreen").style.display = "flex";
+    showAuth("login");
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && currentUser) {
+    if (currentChat) openCurrentChat();
+    else if (currentPage === "chats") loadChats();
+  }
+});
+
 init();
 </script>
 </body>
 </html>
+```
