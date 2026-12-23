@@ -1,244 +1,523 @@
-'use strict';
 
-const express = require('express');
-const http = require('http');
-const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const cookie = require('cookie');
-const { Pool } = require('pg');
-const { Server } = require('socket.io');
+const express = require("express");
+const http = require("http");
+const { Server } = require("socket.io");
+const bcrypt = require("bcryptjs");
+const { Pool } = require("pg");
+const cookieParser = require("cookie-parser");
+const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { maxHttpBufferSize: 1e6 });
+const io = new Server(server);
+
 const PORT = process.env.PORT || 3000;
-const JWT_SECRET = process.env.JWT_SECRET;
-if (!JWT_SECRET) throw new Error('JWT_SECRET environment variable is required');
+const JWT_SECRET = process.env.JWT_SECRET || "change-this-secret";
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false
+  ssl: process.env.DATABASE_URL
+    ? { rejectUnauthorized: false }
+    : false
 });
 
-app.set('trust proxy', 1);
-app.use(helmet({ contentSecurityPolicy: false }));
-app.use(express.json({ limit: '32kb' }));
-app.use(express.static('public'));
+app.use(express.json({ limit: "10mb" }));
+app.use(cookieParser());
+app.use(express.static("public"));
 
-// Start listening immediately; API endpoints wait for PostgreSQL schema setup.
-let dbReady = false;
-const dbInit = initDb().then(() => { dbReady = true; }).catch(err => {
-  console.error('Database initialization failed:', err);
-  process.exitCode = 1;
-  throw err;
-});
-app.use('/api', async (_req, res, next) => {
-  try { await dbInit; next(); }
-  catch { res.status(503).json({ error: 'База данных запускается. Попробуй ещё раз через несколько секунд.' }); }
-});
+async function db(query, params = []) {
+  return pool.query(query, params);
+}
 
 async function initDb() {
-  await pool.query(`
+  await db(`
     CREATE TABLE IF NOT EXISTS users (
       id SERIAL PRIMARY KEY,
-      username VARCHAR(24) UNIQUE NOT NULL,
-      display_name VARCHAR(40) NOT NULL,
+      username VARCHAR(32) UNIQUE NOT NULL,
+      display_name VARCHAR(64) NOT NULL,
       password_hash TEXT NOT NULL,
-      avatar_color VARCHAR(16) NOT NULL DEFAULT '#7c6cff',
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
+      wen_id VARCHAR(16) UNIQUE,
+      created_at TIMESTAMP DEFAULT NOW()
+    )
+  `);
+
+  await db(`
+    CREATE TABLE IF NOT EXISTS rooms (
+      id SERIAL PRIMARY KEY,
+      title VARCHAR(80) NOT NULL,
+      description TEXT DEFAULT '',
+      type VARCHAR(10) NOT NULL CHECK(type IN ('group','channel')),
+      owner_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMP DEFAULT NOW()
+    )
+  `);
+
+  await db(`
+    CREATE TABLE IF NOT EXISTS room_members (
+      room_id INTEGER REFERENCES rooms(id) ON DELETE CASCADE,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      role VARCHAR(16) DEFAULT 'member',
+      PRIMARY KEY(room_id,user_id)
+    )
+  `);
+
+  await db(`
+    CREATE TABLE IF NOT EXISTS room_messages (
+      id SERIAL PRIMARY KEY,
+      room_id INTEGER REFERENCES rooms(id) ON DELETE CASCADE,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      content TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT NOW()
+    )
+  `);
+
+  await db(`
+    CREATE TABLE IF NOT EXISTS stickers (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      emoji VARCHAR(16) NOT NULL,
+      title VARCHAR(40) NOT NULL
+    )
+  `);
+
+  await db(`
     CREATE TABLE IF NOT EXISTS messages (
-      id BIGSERIAL PRIMARY KEY,
-      sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      receiver_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      body VARCHAR(4000) NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      CHECK (sender_id <> receiver_id)
-    );
-    CREATE INDEX IF NOT EXISTS messages_pair_time_idx
-      ON messages (sender_id, receiver_id, created_at DESC);
+      id SERIAL PRIMARY KEY,
+      sender_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      receiver_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      content TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT NOW()
+    )
+  `);
+
+  await db(`
+    UPDATE users
+    SET wen_id = 'WN' || LPAD(id::text, 8, '0')
+    WHERE wen_id IS NULL
   `);
 }
 
-function tokenFor(user) {
-  return jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: '14d' });
+function generateWenId() {
+  return "WN" + crypto.randomBytes(4).toString("hex").toUpperCase();
 }
-function setAuthCookie(res, token) {
-  res.setHeader('Set-Cookie', cookie.serialize('wenfit_session', token, {
-    httpOnly: true, secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax', maxAge: 14 * 24 * 60 * 60, path: '/'
-  }));
+
+function publicUser(user) {
+  return {
+    id: user.id,
+    username: user.username,
+    displayName: user.display_name,
+    wenId: user.wen_id
+  };
 }
-function getToken(req) {
-  return req.cookies?.wenfit_session || cookie.parse(req.headers.cookie || '').wenfit_session;
-}
+
 function auth(req, res, next) {
+  const token = req.cookies.token;
+  if (!token) return res.status(401).json({ error: "Не авторизован" });
+
   try {
-    const token = getToken(req);
-    if (!token) return res.status(401).json({ error: 'Войдите в аккаунт' });
     req.user = jwt.verify(token, JWT_SECRET);
     next();
-  } catch { return res.status(401).json({ error: 'Сессия истекла. Войдите снова.' }); }
+  } catch {
+    res.status(401).json({ error: "Сессия истекла" });
+  }
 }
-function publicUser(row) {
-  return { id: row.id, username: row.username, displayName: row.display_name, avatarColor: row.avatar_color };
+
+async function verifyPassword(userId, password) {
+  const result = await db(
+    "SELECT password_hash FROM users WHERE id=$1",
+    [userId]
+  );
+
+  if (!result.rows.length) return false;
+
+  return bcrypt.compare(password, result.rows[0].password_hash);
 }
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'WenFit Chat' }));
-
-app.post('/api/register', authLimiter, async (req, res) => {
+// РЕГИСТРАЦИЯ
+app.post("/api/register", async (req, res) => {
   try {
-    let { username, displayName, password } = req.body || {};
-    username = String(username || '').trim().toLowerCase();
-    displayName = String(displayName || '').trim();
-    password = String(password || '');
-    if (!/^[a-z0-9_]{3,24}$/.test(username)) return res.status(400).json({ error: 'Username: 3–24 символа, латиница, цифры и _' });
-    if (displayName.length < 2 || displayName.length > 40) return res.status(400).json({ error: 'Имя должно содержать 2–40 символов' });
-    if (password.length < 8 || password.length > 72) return res.status(400).json({ error: 'Пароль должен содержать 8–72 символа' });
-    const hash = await bcrypt.hash(password, 12);
-    const result = await pool.query(
-      'INSERT INTO users(username, display_name, password_hash) VALUES($1,$2,$3) RETURNING *',
-      [username, displayName, hash]
-    );
-    const user = publicUser(result.rows[0]);
-    setAuthCookie(res, tokenFor(user));
-    res.status(201).json({ user });
-  } catch (e) {
-    if (e.code === '23505') return res.status(409).json({ error: 'Этот username уже занят' });
-    console.error(e); res.status(500).json({ error: 'Не удалось создать аккаунт' });
+    const { username, displayName, password } = req.body;
+
+    if (!username || !displayName || !password || password.length < 8) {
+      return res.status(400).json({
+        error: "Заполните поля. Пароль должен быть не короче 8 символов."
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    let user;
+
+    for (let i = 0; i < 5; i++) {
+      try {
+        const result = await db(
+          `INSERT INTO users
+           (username, display_name, password_hash, wen_id)
+           VALUES ($1,$2,$3,$4)
+           RETURNING *`,
+          [username.toLowerCase(), displayName, passwordHash, generateWenId()]
+        );
+
+        user = result.rows[0];
+        break;
+      } catch (error) {
+        if (error.code !== "23505") throw error;
+        if (error.constraint?.includes("username")) {
+          return res.status(409).json({ error: "Имя пользователя занято" });
+        }
+      }
+    }
+
+    if (!user) throw new Error("Не удалось создать WenID");
+
+    const token = jwt.sign({ id: user.id }, JWT_SECRET, {
+      expiresIn: "30d"
+    });
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 30 * 24 * 60 * 60 * 1000
+    });
+
+    res.json({ user: publicUser(user) });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Ошибка регистрации" });
   }
 });
 
-app.post('/api/login', authLimiter, async (req, res) => {
+// ВХОД
+app.post("/api/login", async (req, res) => {
   try {
-    const username = String(req.body?.username || '').trim().toLowerCase();
-    const password = String(req.body?.password || '');
-    const result = await pool.query('SELECT * FROM users WHERE username=$1', [username]);
-    const row = result.rows[0];
-    if (!row || !(await bcrypt.compare(password, row.password_hash))) {
-      return res.status(401).json({ error: 'Неверный username или пароль' });
+    const { username, password } = req.body;
+
+    const result = await db(
+      "SELECT * FROM users WHERE username=$1",
+      [String(username || "").toLowerCase()]
+    );
+
+    const user = result.rows[0];
+
+    if (!user || !(await bcrypt.compare(password || "", user.password_hash))) {
+      return res.status(401).json({ error: "Неверный логин или пароль" });
     }
-    const user = publicUser(row);
-    setAuthCookie(res, tokenFor(user));
-    res.json({ user });
-  } catch (e) { console.error(e); res.status(500).json({ error: 'Ошибка входа' }); }
+
+    const token = jwt.sign({ id: user.id }, JWT_SECRET, {
+      expiresIn: "30d"
+    });
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 30 * 24 * 60 * 60 * 1000
+    });
+
+    res.json({ user: publicUser(user) });
+  } catch (error) {
+    res.status(500).json({ error: "Ошибка входа" });
+  }
 });
 
-app.post('/api/logout', (_req, res) => {
-  res.setHeader('Set-Cookie', cookie.serialize('wenfit_session', '', {
-    httpOnly: true, secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax', maxAge: 0, path: '/'
-  }));
-  res.json({ ok: true });
-});
+// ТЕКУЩИЙ ПОЛЬЗОВАТЕЛЬ
+app.get("/api/me", auth, async (req, res) => {
+  const result = await db("SELECT * FROM users WHERE id=$1", [req.user.id]);
 
-app.get('/api/me', auth, async (req, res) => {
-  const result = await pool.query('SELECT * FROM users WHERE id=$1', [req.user.id]);
-  if (!result.rows[0]) return res.status(401).json({ error: 'Аккаунт не найден' });
+  if (!result.rows.length) {
+    return res.status(404).json({ error: "Пользователь не найден" });
+  }
+
   res.json({ user: publicUser(result.rows[0]) });
 });
 
-app.get('/api/users/search', auth, async (req, res) => {
-  const q = String(req.query.q || '').trim().replace(/^@/, '').toLowerCase();
-  if (q.length < 2) return res.json({ users: [] });
-  const result = await pool.query(
-    `SELECT id, username, display_name, avatar_color FROM users
-     WHERE id <> $1 AND (username ILIKE $2 OR display_name ILIKE $3)
-     ORDER BY username LIMIT 20`,
-    [req.user.id, `%${q}%`, `%${q}%`]
+// ВЫХОД
+app.post("/api/logout", (req, res) => {
+  res.clearCookie("token");
+  res.json({ success: true });
+});
+
+// ПОИСК ПО WENID
+app.get("/api/users/by-wenid/:wenId", auth, async (req, res) => {
+  const wenId = req.params.wenId.toUpperCase();
+
+  const result = await db(
+    "SELECT * FROM users WHERE wen_id=$1 AND id<>$2",
+    [wenId, req.user.id]
   );
+
+  if (!result.rows.length) {
+    return res.status(404).json({ error: "Пользователь не найден" });
+  }
+
+  res.json({ user: publicUser(result.rows[0]) });
+});
+
+// ПОИСК ПОЛЬЗОВАТЕЛЕЙ
+app.get("/api/users/search", auth, async (req, res) => {
+  const q = `%${String(req.query.q || "").slice(0, 40)}%`;
+
+  const result = await db(
+    `SELECT * FROM users
+     WHERE id<>$1 AND (username ILIKE $2 OR display_name ILIKE $2)
+     LIMIT 20`,
+    [req.user.id, q]
+  );
+
   res.json({ users: result.rows.map(publicUser) });
 });
 
-app.get('/api/chats', auth, async (req, res) => {
-  const result = await pool.query(`
-    SELECT u.id, u.username, u.display_name, u.avatar_color,
-      m.body AS last_message, m.created_at AS last_time, m.sender_id AS last_sender
-    FROM users u
-    JOIN LATERAL (
-      SELECT body, created_at, sender_id FROM messages
-      WHERE (sender_id=$1 AND receiver_id=u.id) OR (sender_id=u.id AND receiver_id=$1)
-      ORDER BY created_at DESC LIMIT 1
-    ) m ON true
-    WHERE u.id <> $1
-    ORDER BY m.created_at DESC
-  `, [req.user.id]);
-  res.json({ chats: result.rows.map(r => ({
-    ...publicUser(r), lastMessage: r.last_message, lastTime: r.last_time, lastSender: r.last_sender
-  })) });
+// ПОДТВЕРЖДЕНИЕ ПАРОЛЯ
+app.post("/api/verify-password", auth, async (req, res) => {
+  const valid = await verifyPassword(req.user.id, req.body.password || "");
+
+  if (!valid) {
+    return res.status(403).json({ error: "Неверный пароль" });
+  }
+
+  res.json({ success: true });
 });
 
-app.get('/api/messages/:userId', auth, async (req, res) => {
-  const otherId = Number(req.params.userId);
-  if (!Number.isInteger(otherId) || otherId < 1 || otherId === req.user.id) return res.status(400).json({ error: 'Некорректный собеседник' });
-  const exists = await pool.query('SELECT id, username, display_name, avatar_color FROM users WHERE id=$1', [otherId]);
-  if (!exists.rows[0]) return res.status(404).json({ error: 'Пользователь не найден' });
-  const result = await pool.query(`
-    SELECT id, sender_id, receiver_id, body, created_at FROM messages
-    WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1)
-    ORDER BY created_at ASC LIMIT 300
-  `, [req.user.id, otherId]);
-  res.json({ user: publicUser(exists.rows[0]), messages: result.rows });
-});
-
-app.post('/api/messages', auth, async (req, res) => {
-  const receiverId = Number(req.body?.receiverId);
-  const body = String(req.body?.body || '').trim();
-  if (!Number.isInteger(receiverId) || receiverId < 1 || receiverId === req.user.id) return res.status(400).json({ error: 'Некорректный получатель' });
-  if (!body || body.length > 4000) return res.status(400).json({ error: 'Сообщение должно содержать 1–4000 символов' });
+// СОЗДАНИЕ ГРУППЫ ИЛИ КАНАЛА
+app.post("/api/rooms", auth, async (req, res) => {
   try {
-    const result = await pool.query(
-      'INSERT INTO messages(sender_id, receiver_id, body) VALUES($1,$2,$3) RETURNING id, sender_id, receiver_id, body, created_at',
-      [req.user.id, receiverId, body]
-    );
-    const message = result.rows[0];
-    io.to(`user:${receiverId}`).emit('message:new', message);
-    io.to(`user:${req.user.id}`).emit('message:new', message);
-    res.status(201).json({ message });
-  } catch (e) { console.error(e); res.status(500).json({ error: 'Не удалось отправить сообщение' }); }
-});
+    const { title, description, type, password } = req.body;
 
-io.use((socket, next) => {
-  try {
-    const token = cookie.parse(socket.handshake.headers.cookie || '').wenfit_session;
-    if (!token) return next(new Error('Unauthorized'));
-    socket.user = jwt.verify(token, JWT_SECRET);
-    next();
-  } catch { next(new Error('Unauthorized')); }
-});
-io.on('connection', socket => {
-  socket.join(`user:${socket.user.id}`);
-  socket.on('typing', ({ to, active } = {}) => {
-    const target = Number(to);
-    if (Number.isInteger(target) && target > 0 && target !== socket.user.id) {
-      io.to(`user:${target}`).emit('typing', { from: socket.user.id, active: !!active });
+    if (!title || !["group", "channel"].includes(type)) {
+      return res.status(400).json({ error: "Неверные данные" });
     }
-  });
-  // WebRTC media stays peer-to-peer; Socket.IO only relays call setup/signalling.
-  for (const event of ['call:offer', 'call:answer', 'call:ice', 'call:end', 'call:decline']) {
-    socket.on(event, (payload = {}) => {
-      const to = Number(payload.to);
-      if (!Number.isInteger(to) || to < 1 || to === socket.user.id) return;
-      const data = { ...payload, to: undefined, from: socket.user.id };
-      if (event === 'call:offer' && typeof data.sdp?.type !== 'string') return;
-      if (event === 'call:answer' && typeof data.sdp?.type !== 'string') return;
-      if (event === 'call:ice' && data.candidate && JSON.stringify(data.candidate).length > 5000) return;
-      io.to(`user:${to}`).emit(event, data);
-    });
+
+    if (title.length > 80) {
+      return res.status(400).json({ error: "Слишком длинное название" });
+    }
+
+    if (!(await verifyPassword(req.user.id, password || ""))) {
+      return res.status(403).json({ error: "Неверный пароль" });
+    }
+
+    const result = await db(
+      `INSERT INTO rooms (title,description,type,owner_id)
+       VALUES ($1,$2,$3,$4) RETURNING *`,
+      [title, description || "", type, req.user.id]
+    );
+
+    const room = result.rows[0];
+
+    await db(
+      `INSERT INTO room_members(room_id,user_id,role)
+       VALUES($1,$2,'owner')`,
+      [room.id, req.user.id]
+    );
+
+    res.json({ room });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Не удалось создать комнату" });
   }
 });
 
-app.get('*', (req, res, next) => {
-  if (req.path.startsWith('/api/')) return next();
-  res.sendFile(require('path').join(__dirname, 'public', 'index.html'));
-});
-app.use((err, _req, res, _next) => {
-  console.error(err); res.status(500).json({ error: 'Внутренняя ошибка сервера' });
+// СПИСОК ГРУПП И КАНАЛОВ
+app.get("/api/rooms", auth, async (req, res) => {
+  const result = await db(
+    `SELECT r.*, rm.role
+     FROM rooms r
+     JOIN room_members rm ON rm.room_id=r.id
+     WHERE rm.user_id=$1
+     ORDER BY r.created_at DESC`,
+    [req.user.id]
+  );
+
+  res.json({ rooms: result.rows });
 });
 
-// The HTTP server becomes available immediately; Render health checks do not
-// need to wait for PostgreSQL initialization.
-server.listen(PORT, () => console.log(`WenFit Chat listening on ${PORT}; database ready: ${dbReady}`));
+// ВСТУПИТЬ В ГРУППУ
+app.post("/api/rooms/:id/join", auth, async (req, res) => {
+  const room = await db(
+    "SELECT id FROM rooms WHERE id=$1",
+    [req.params.id]
+  );
+
+  if (!room.rows.length) {
+    return res.status(404).json({ error: "Комната не найдена" });
+  }
+
+  await db(
+    `INSERT INTO room_members(room_id,user_id)
+     VALUES($1,$2) ON CONFLICT DO NOTHING`,
+    [req.params.id, req.user.id]
+  );
+
+  res.json({ success: true });
+});
+
+// СООБЩЕНИЯ КОМНАТЫ
+app.get("/api/rooms/:id/messages", auth, async (req, res) => {
+  const member = await db(
+    "SELECT 1 FROM room_members WHERE room_id=$1 AND user_id=$2",
+    [req.params.id, req.user.id]
+  );
+
+  if (!member.rows.length) {
+    return res.status(403).json({ error: "Сначала вступите в комнату" });
+  }
+
+  const result = await db(
+    `SELECT m.*, u.username, u.display_name
+     FROM room_messages m
+     JOIN users u ON u.id=m.user_id
+     WHERE m.room_id=$1
+     ORDER BY m.created_at DESC LIMIT 100`,
+    [req.params.id]
+  );
+
+  res.json({ messages: result.rows.reverse() });
+});
+
+// ОТПРАВИТЬ СООБЩЕНИЕ В КОМНАТУ
+app.post("/api/rooms/:id/messages", auth, async (req, res) => {
+  const { content } = req.body;
+
+  if (!content || content.length > 5000) {
+    return res.status(400).json({ error: "Некорректное сообщение" });
+  }
+
+  const member = await db(
+    "SELECT role FROM room_members WHERE room_id=$1 AND user_id=$2",
+    [req.params.id, req.user.id]
+  );
+
+  if (!member.rows.length) {
+    return res.status(403).json({ error: "Вы не участник комнаты" });
+  }
+
+  const room = await db("SELECT type FROM rooms WHERE id=$1", [req.params.id]);
+
+  if (
+    room.rows[0].type === "channel" &&
+    !["owner", "admin"].includes(member.rows[0].role)
+  ) {
+    return res.status(403).json({ error: "Писать в канал могут только администраторы" });
+  }
+
+  const result = await db(
+    `INSERT INTO room_messages(room_id,user_id,content)
+     VALUES($1,$2,$3) RETURNING *`,
+    [req.params.id, req.user.id, content]
+  );
+
+  io.to(`room:${req.params.id}`).emit("room:message", result.rows[0]);
+
+  res.json({ message: result.rows[0] });
+});
+
+// СОЗДАТЬ СТИКЕР
+app.post("/api/stickers", auth, async (req, res) => {
+  const { emoji, title, password } = req.body;
+
+  if (!emoji || !title || title.length > 40) {
+    return res.status(400).json({ error: "Некорректный стикер" });
+  }
+
+  if (!(await verifyPassword(req.user.id, password || ""))) {
+    return res.status(403).json({ error: "Неверный пароль" });
+  }
+
+  const result = await db(
+    `INSERT INTO stickers(user_id,emoji,title)
+     VALUES($1,$2,$3) RETURNING *`,
+    [req.user.id, emoji, title]
+  );
+
+  res.json({ sticker: result.rows[0] });
+});
+
+// МОИ СТИКЕРЫ
+app.get("/api/stickers", auth, async (req, res) => {
+  const result = await db(
+    "SELECT * FROM stickers WHERE user_id=$1 ORDER BY id DESC",
+    [req.user.id]
+  );
+
+  res.json({ stickers: result.rows });
+});
+
+// ЛИЧНЫЕ СООБЩЕНИЯ
+app.get("/api/messages/:userId", auth, async (req, res) => {
+  const result = await db(
+    `SELECT * FROM messages
+     WHERE (sender_id=$1 AND receiver_id=$2)
+        OR (sender_id=$2 AND receiver_id=$1)
+     ORDER BY created_at ASC LIMIT 200`,
+    [req.user.id, req.params.userId]
+  );
+
+  res.json({ messages: result.rows });
+});
+
+app.post("/api/messages", auth, async (req, res) => {
+  const { receiverId, content } = req.body;
+
+  if (!content || content.length > 5000) {
+    return res.status(400).json({ error: "Некорректное сообщение" });
+  }
+
+  const result = await db(
+    `INSERT INTO messages(sender_id,receiver_id,content)
+     VALUES($1,$2,$3) RETURNING *`,
+    [req.user.id, receiverId, content]
+  );
+
+  io.to(`user:${receiverId}`).emit("message", result.rows[0]);
+
+  res.json({ message: result.rows[0] });
+});
+
+// SOCKET.IO
+io.use(async (socket, next) => {
+  try {
+    const cookies = require("cookie").parse(
+      socket.handshake.headers.cookie || ""
+    );
+
+    const token = cookies.token;
+    if (!token) return next(new Error("Unauthorized"));
+
+    socket.user = jwt.verify(token, JWT_SECRET);
+    next();
+  } catch {
+    next(new Error("Unauthorized"));
+  }
+});
+
+io.on("connection", async socket => {
+  const userId = socket.user.id;
+
+  socket.join(`user:${userId}`);
+
+  const rooms = await db(
+    "SELECT room_id FROM room_members WHERE user_id=$1",
+    [userId]
+  );
+
+  rooms.rows.forEach(room => socket.join(`room:${room.room_id}`));
+
+  socket.on("disconnect", () => {});
+});
+
+app.get("/health", (req, res) => {
+  res.json({ status: "ok", app: "WenFit Chat" });
+});
+
+async function start() {
+  await initDb();
+
+  server.listen(PORT, "0.0.0.0", () => {
+    console.log(`WenFit Chat running on ${PORT}`);
+  });
+}
+
+start().catch(error => {
+  console.error("Startup error:", error);
+  process.exit(1);
+});
